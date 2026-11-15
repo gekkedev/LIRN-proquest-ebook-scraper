@@ -3,9 +3,9 @@
 // @namespace    https://github.com/gekkedev/LIRN-proquest-ebook-scraper
 // @updateURL    https://raw.githubusercontent.com/gekkedev/LIRN-proquest-ebook-scraper/main/LIRN-proquest-ebook-scraper.user.js
 // @downloadURL  https://raw.githubusercontent.com/gekkedev/LIRN-proquest-ebook-scraper/main/LIRN-proquest-ebook-scraper.user.js
-// @version      1.2
+// @version      1.2.1
 // @description  Automatically downloads entire ebooks from LIRN ProQuest Ebook Central as a PDF, triggered by user action.
-// @match        https://*ebookcentral-proquest-com.proxy.lirn.net/lib/*/reader.action?docID=*
+// @match        https://*.proxy.lirn.net/*/reader.action?docID=*
 // @grant        GM_registerMenuCommand
 // @grant        GM_notification
 // @require      https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js
@@ -17,15 +17,15 @@
 
   async function scrollThroughPages() {
     function getCurrentPageNumber() {
-      return document.getElementById("tool-current-page-loc").innerText;
+      return document.querySelector("#tool-current-page-loc, .ga_reader_toolbar_page_location_btn").innerText;
     }
 
     function goForward() {
-      document.getElementById("tool-pager-next").click();
+      document.querySelector("#tool-pager-next, #nextPage").click();
     }
 
     function goBackward() {
-      document.getElementById("tool-pager-prev").click();
+      document.querySelector("#tool-pager-prev, #prevPage").click();
     }
 
     let lastPageNumber = null;
@@ -131,6 +131,14 @@
 
   // Register the menu command to trigger the process
   GM_registerMenuCommand("Start Ebook Scraping", async function() {
+    // The scraper does not work with epub, as it is built for PDF only: Switch to PDF mode...
+    const pdfButton = document.getElementById("switchToPdfReaderBtn");
+    if (pdfButton) {
+      GM_notification("You seem to have opened EPUB mode (doesn't work). Switching to PDF...", softwareTitle);
+      pdfButton.click();
+      return // no further action until the page reloads
+    }
+
     GM_notification("Starting ebook download process...", softwareTitle);
     await scrollThroughPages();
 
